@@ -2,6 +2,7 @@ import requests
 from bs4 import BeautifulSoup
 import time
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 def scrape_stories():
     sections = {
@@ -13,57 +14,6 @@ def scrape_stories():
     all_stories = []
 
     seen_story_ids = set()
-
-    #keywords
-    categories = {
-        "AI": [
-            "artificial intelligence", "machine learning", "deep learning",
-            "llm", "gpt", "neural network", "transformer", "inference",
-            "generative ai", "agent", "chatgpt", "openai", "anthropic",
-            "computer vision", "natural language processing", "rag"
-        ],
-
-        "Python": [
-            "python", "django", "flask", "pytorch", "pandas",
-            "numpy", "scikit-learn", "fastapi", "jupyter"
-        ],
-
-        "JavaScript": [
-            "javascript", "node.js", "react", "typescript",
-            "next.js", "vue", "angular", "bun", "deno",
-            "svelte", "express.js"
-        ],
-
-        "Cybersecurity": [
-            "cybersecurity", "hacking", "vulnerability", "malware",
-            "zero-day", "encryption", "exploit", "ransomware",
-            "phishing", "penetration testing", "infosec"
-        ],
-
-        "Cloud": [
-            "cloud", "aws", "azure", "serverless",
-            "cloudflare", "google cloud", "gcp", "lambda",
-            "digitalocean"
-        ],
-
-        "Linux": [
-            "linux", "ubuntu", "kernel", "unix",
-            "fedora", "debian", "arch linux", "gnome",
-            "bash", "shell"
-        ],
-
-        "DevOps": [
-            "docker", "kubernetes", "jenkins", "devops",
-            "ci/cd", "terraform", "ansible", "helm",
-            "github actions", "continuous integration"
-        ],
-
-        "Database": [
-            "mongodb", "postgresql", "mysql", "database",
-            "redis", "sqlite", "supabase", "elasticsearch",
-            "dynamodb", "mariadb", "cassandra"
-        ]
-    }
 
     total_pages = 3
 
@@ -91,21 +41,11 @@ def scrape_stories():
                 if story_id in seen_story_ids:
                     continue
 
-                title_lower = title.lower()
-                matched_categories = []
-
-                for category, keywords in categories.items():
-                    for keyword in keywords:
-                        if keyword in title_lower:
-                            matched_categories.append(category)
-                            break
-
-                if not matched_categories:
-                    matched_categories.append("Other")
-
                 link = title_tag.get("href")
                 if link and link.startswith("item?"):
                     link = "https://news.ycombinator.com/" + link
+
+                domain = urlparse(link).netloc if link else ""
 
                 #metadata (next row)
                 metadata = story.find_next_sibling("tr")
@@ -147,11 +87,12 @@ def scrape_stories():
                     "posted_time": posted_time,
                     "comments": comments,
                     "discussion_link": discussion_link,
-                    "categories": matched_categories,
+                    "categories": [],
                     "section": section,
                     "story_id": story_id,
                     "posted_timestamp": posted_timestamp,
-                    "scraped_at": scraped_at
+                    "scraped_at": scraped_at,
+                    "domain":domain
                 }
 
                 all_stories.append(story_data)

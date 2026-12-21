@@ -14,7 +14,10 @@ def export_stories(all_stories, category_counts):
     #save to csv
     if all_stories:
         with open("output/stories.csv", "w", newline="", encoding="utf-8") as file:
-            fieldnames = all_stories[0].keys()
+            fieldnames = list(dict.fromkeys(
+                key for story in all_stories
+                for key in story.keys()
+            ))
             writer = csv.DictWriter(file, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(all_stories)
@@ -23,32 +26,61 @@ def export_stories(all_stories, category_counts):
         print("\nNo stories available to save in csv")
 
     #calculate analytics
-    total_stories = len(all_stories)
+    total_scraped = len(all_stories)
+    total_processed = sum(
+        1 for story in all_stories
+        if story.get('processing_status') in [
+            'classified',
+            'extraction_failed',
+            'classification_failed'
+        ]
+    )
+    total_classified = sum(
+        1 for story in all_stories
+        if story.get('processing_status')=='classified'
+    )
+    total_failed = sum(
+        1 for story in all_stories
+        if story.get('processing_status') in [
+            'extraction_failed',
+            'classification_failed'
+        ]
+    )
+    classified_stories = [
+        story for story in all_stories
+        if story.get('processing_status')=='classified'
+    ]
+    total_stories = len(classified_stories)
+    
     average_score = (
-        sum(story["score"] for story in all_stories) / total_stories
+        sum(story["score"] for story in classified_stories)/total_stories
         if total_stories else 0
     )
 
     average_comments = (
-        sum(story["comments"] for story in all_stories) / total_stories
+        sum(story["comments"] for story in classified_stories)/total_stories
         if total_stories else 0
     )
 
     top_stories = sorted(
-        all_stories,
+        classified_stories,
         key=lambda story: story["score"],
         reverse=True
     )[:5]
 
     most_discussed = max(
-        all_stories,
+        classified_stories,
         key=lambda story: story["comments"],
         default=None
     )
 
     #prepare trends report
     trends = {
-        "total_stories": total_stories,
+        "total_scraped": total_scraped,
+        "total_processed": total_processed,
+        "total_classified": total_classified,
+        "total_failed": total_failed,
+        "total_unprocessed": total_scraped - total_processed,
         "category_counts": dict(category_counts),
         "average_score": round(average_score, 2),
         "average_comments": round(average_comments, 2),
