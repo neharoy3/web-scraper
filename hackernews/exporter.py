@@ -1,0 +1,111 @@
+import json
+import csv
+import os
+from datetime import datetime, timezone
+
+def export_stories(all_stories, category_counts):
+    os.makedirs("output", exist_ok=True)
+
+    #save to json
+    with open("output/stories.json", "w", encoding="utf-8") as file:
+        json.dump(all_stories, file, indent=4, ensure_ascii=False)
+    print("\nData saved to stories.json")
+
+    #save to csv
+    if all_stories:
+        with open("output/stories.csv", "w", newline="", encoding="utf-8") as file:
+            fieldnames = all_stories[0].keys()
+            writer = csv.DictWriter(file, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(all_stories)
+        print("\nData saved to stories.csv")
+    else:
+        print("\nNo stories available to save in csv")
+
+    #calculate analytics
+    total_stories = len(all_stories)
+    average_score = (
+        sum(story["score"] for story in all_stories) / total_stories
+        if total_stories else 0
+    )
+
+    average_comments = (
+        sum(story["comments"] for story in all_stories) / total_stories
+        if total_stories else 0
+    )
+
+    top_stories = sorted(
+        all_stories,
+        key=lambda story: story["score"],
+        reverse=True
+    )[:5]
+
+    most_discussed = max(
+        all_stories,
+        key=lambda story: story["comments"],
+        default=None
+    )
+
+    #prepare trends report
+    trends = {
+        "total_stories": total_stories,
+        "category_counts": dict(category_counts),
+        "average_score": round(average_score, 2),
+        "average_comments": round(average_comments, 2),
+        "top_5_stories": [
+            {
+                "title": story["title"],
+                "score": story["score"],
+                "link": story["link"]
+            }
+            for story in top_stories
+        ],
+        "most_discussed": {
+            "title": most_discussed["title"],
+            "comments": most_discussed["comments"],
+            "link": most_discussed["link"]
+        } if most_discussed else None
+    }
+
+    #save trends
+    with open("output/trends.json", "w", encoding="utf-8") as file:
+        json.dump(trends, file, indent=4, ensure_ascii=False)
+
+    print("\nAnalytics report saved to trends.json")
+
+#read history, create snapshot of current run, saved updated history
+def save_history(all_stories, category_counts):
+    os.makedirs("output", exist_ok=True)
+    history_file = "output/history.json"
+
+    #load existing history
+    try:
+        with open(history_file,"r",encoding="utf-8") as file:
+            history = json.load(file)
+        if not isinstance(history, list):
+            history=[]
+    except (FileNotFoundError, json.JSONDecodeError):
+        history=[]
+
+    #create current snapshot
+    total_stories = len(all_stories)
+    snapshot = {
+        "scraped_at":datetime.now(timezone.utc).isoformat(),
+        "total_stories": total_stories,
+        "category_counts": dict(category_counts),
+        "average_score": (
+            round(sum(s["score"] for s in all_stories)/total_stories, 2) if total_stories else 0
+        ),
+        "average_comments": (
+            round(sum(s["comments"] for s in all_stories)/total_stories, 2) if total_stories else 0
+        )
+    }
+
+    #append snapshot
+    history.append(snapshot)
+
+    #save updated history
+    with open(history_file,"w",encoding="utf-8") as file:
+        json.dump(history, file, indent=4, ensure_ascii=False)
+    print("\nHistorical snapshot saved to history.json")
+
