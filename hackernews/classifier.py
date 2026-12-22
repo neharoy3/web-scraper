@@ -299,7 +299,10 @@ def classify_story_gemini(title, domain, content):
     }}
     """
 
+    result = None
     response = None
+
+    daily_quota_failures = 0
 
     for model in GEMINI_MODELS:
         try:
@@ -313,19 +316,44 @@ def classify_story_gemini(title, domain, content):
                 )
             )
 
+            result = json.loads(response.text)
+            result = validate_result(result)
+
             print(f"Successfully classified using: {model}")
             break
 
         except Exception as error:
             error_code = getattr(error, "code", None)
+            error_message = str(error).lower()
 
-            if error_code in [429, 500, 502, 503, 504]:
-                print(f"{model} unavailable: {error}")
-                print("Trying next model...")
+            if error_code == 429:
+                if any(term in error_message for term in [
+                    "per day",
+                    "daily",
+                    "per_day",
+                    "requests per day"
+                ]):
+                    daily_quota_failures+= 1
+                    print(f"{model} daily quota exhausted.")
+                else:
+                    print(f"{model} rate limit reached: {error}")
+
+            elif error_code in [500, 502, 503, 504]:
+                print(f"{model} temporarily unavailable: {error}")
+
+            elif isinstance(error, (json.JSONDecodeError, ValueError)):
+                print(f"{model} returned invalid classification: {error}")
+
             else:
                 raise
 
-    if response is None:
+            print("Trying next model...")
+
+    if result is None:
+        if daily_quota_failures == len(GEMINI_MODELS):
+            raise TokenQuotaExceeded(
+                "Daily quota exhausted for all Gemini models."
+            )    
         raise RuntimeError("All Gemini models failed.")
 
     #display token usage
@@ -337,7 +365,6 @@ def classify_story_gemini(title, domain, content):
         print("Output tokens:", usage.candidates_token_count)
         print("Total tokens:", usage.total_token_count)
 
-    result = validate_result(json.loads(response.text))
     cache[cache_key] = result
     save_cache(cache, GEMINI_CACHE_FILE)
 

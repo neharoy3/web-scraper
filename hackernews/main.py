@@ -57,6 +57,13 @@ def main():
             save_checkpoint(all_stories)
             break
 
+        except RuntimeError as error:
+            print("\nAll Gemini models failed!")
+            print(error)
+            story['processing_status'] = 'pending'
+            save_checkpoint(all_stories)
+            break
+
         except Exception as error:
             print(f"Classification failed: {error}")
             story['categories']=[]

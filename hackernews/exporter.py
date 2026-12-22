@@ -46,6 +46,22 @@ def export_stories(all_stories, category_counts):
             'classification_failed'
         ]
     )
+
+    total_extraction_failed = sum(
+        1 for story in all_stories
+        if story.get("processing_status") == "extraction_failed"
+    )
+
+    total_classification_failed = sum(
+        1 for story in all_stories
+        if story.get("processing_status") == "classification_failed"
+    )
+
+    total_pending = sum(
+        1 for story in all_stories
+        if story.get("processing_status") == "pending"
+    )
+
     classified_stories = [
         story for story in all_stories
         if story.get('processing_status')=='classified'
@@ -76,11 +92,14 @@ def export_stories(all_stories, category_counts):
 
     #prepare trends report
     trends = {
-        "total_scraped": total_scraped,
+         "total_scraped": total_scraped,
         "total_processed": total_processed,
         "total_classified": total_classified,
         "total_failed": total_failed,
-        "total_unprocessed": total_scraped - total_processed,
+        "total_extraction_failed": total_extraction_failed,
+        "total_classification_failed": total_classification_failed,
+        "total_pending": total_pending,
+        "total_unprocessed": total_scraped - total_processed - total_pending,
         "category_counts": dict(category_counts),
         "average_score": round(average_score, 2),
         "average_comments": round(average_comments, 2),
@@ -161,7 +180,8 @@ def save_checkpoint(all_stories):
         if story.get("processing_status") in [
             'classified',
             'extraction_failed',
-            'classification_failed'
+            'classification_failed',
+            'pending'
         ]:
             checkpoint[str(story["story_id"])] = {
                 "categories": story.get("categories",[]),
