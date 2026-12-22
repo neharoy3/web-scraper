@@ -174,23 +174,31 @@ def save_checkpoint(all_stories):
     os.makedirs("output", exist_ok=True)
 
     checkpoint_file = "output/progress.json"
-
     checkpoint = load_checkpoint()
+
+    #migrate existing checkpoint records
+    for story in checkpoint.values():
+        story.setdefault("content_source", "unknown")
+
+    #update records from the current scrape
     for story in all_stories:
         if story.get("processing_status") in [
-            'classified',
-            'extraction_failed',
-            'classification_failed',
-            'pending'
+            "classified",
+            "extraction_failed",
+            "classification_failed",
+            "pending"
         ]:
             checkpoint[str(story["story_id"])] = {
-                "categories": story.get("categories",[]),
+                "categories": story.get("categories", []),
                 "classification": story.get("classification"),
+                "content_source": story.get("content_source", "unknown"),
                 "processing_status": story["processing_status"]
             }
 
-    temp_file = checkpoint_file+".tmp"
-    with open(temp_file,"w",encoding="utf-8") as file:
-        json.dump(checkpoint,file,indent=4,ensure_ascii=False)
+    #save safely
+    temp_file = checkpoint_file + ".tmp"
 
-    os.replace(temp_file,checkpoint_file)
+    with open(temp_file, "w", encoding="utf-8") as file:
+        json.dump(checkpoint, file, indent=4, ensure_ascii=False)
+
+    os.replace(temp_file, checkpoint_file)
