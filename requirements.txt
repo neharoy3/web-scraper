@@ -1,6 +1,7 @@
-requests
-beautifulsoup4
-trafilatura
-groq
-python-dotenv
-google-genai
+requests==2.31.0
+beautifulsoup4==4.15.0
+trafilatura==2.4.0
+groq==1.7.0
+python-dotenv==1.2.4
+google-genai==3.12.0
+pypdf==7.4.2
