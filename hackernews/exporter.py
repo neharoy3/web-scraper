@@ -141,3 +141,36 @@ def save_history(all_stories, category_counts):
         json.dump(history, file, indent=4, ensure_ascii=False)
     print("\nHistorical snapshot saved to history.json")
 
+#checkpointing
+def load_checkpoint():
+    checkpoint_file = "output/progress.json"
+
+    try:
+        with open(checkpoint_file,"r",encoding="utf-8") as file:
+            return json.load(file)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+def save_checkpoint(all_stories):
+    os.makedirs("output", exist_ok=True)
+
+    checkpoint_file = "output/progress.json"
+
+    checkpoint = load_checkpoint()
+    for story in all_stories:
+        if story.get("processing_status") in [
+            'classified',
+            'extraction_failed',
+            'classification_failed'
+        ]:
+            checkpoint[str(story["story_id"])] = {
+                "categories": story.get("categories",[]),
+                "classification": story.get("classification"),
+                "processing_status": story["processing_status"]
+            }
+
+    temp_file = checkpoint_file+".tmp"
+    with open(temp_file,"w",encoding="utf-8") as file:
+        json.dump(checkpoint,file,indent=4,ensure_ascii=False)
+
+    os.replace(temp_file,checkpoint_file)

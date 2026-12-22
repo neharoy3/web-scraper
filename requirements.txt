@@ -3,3 +3,4 @@ beautifulsoup4
 trafilatura
 groq
 python-dotenv
+google-genai

@@ -1,8 +1,7 @@
 import os
 import unittest
 
-# Prevent classifier import from failing if the API key
-# isn't available in the test environment.
+#prevent classifier import from failing if the API key isn't available in the test environment
 os.environ.setdefault("GROQ_API_KEY", "test-key")
 
 from classifier import validate_result, generate_cache_key
@@ -55,7 +54,6 @@ class TestClassifier(unittest.TestCase):
         key2 = generate_cache_key("Title", "example.com", "Content")
 
         self.assertEqual(key1, key2)
-
 
 if __name__ == "__main__":
     unittest.main()
