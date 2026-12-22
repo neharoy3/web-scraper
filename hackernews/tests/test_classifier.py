@@ -3,6 +3,7 @@ import unittest
 
 #prevent classifier import from failing if the API key isn't available in the test environment
 os.environ.setdefault("GROQ_API_KEY", "test-key")
+os.environ["AI_PROVIDER"] = "groq"
 
 from classifier import validate_result, generate_cache_key
 
